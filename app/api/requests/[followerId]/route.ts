@@ -1,14 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
+import { getSessionUser } from '@/lib/auth';
 
 export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest, { params }: { params: { followerId: string } }) {
+  const session = await getSessionUser(req);
+  if (!session) return NextResponse.json({ error: 'Giriş edilməyib.' }, { status: 401 });
+
   try {
-    const { userId, action } = await req.json();
+    const { action } = await req.json();
     const followerId = params.followerId;
-    if (!userId) return NextResponse.json({ error: 'Əvvəlcə adınızı daxil edin.' }, { status: 401 });
+    const userId = session.id;
     if (action !== 'accept' && action !== 'decline') {
       return NextResponse.json({ error: 'Yanlış əməliyyat.' }, { status: 400 });
     }

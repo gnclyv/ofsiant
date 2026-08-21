@@ -1,16 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import Avatar from './Avatar';
+import VerifiedBadge from './VerifiedBadge';
 import type { Comment, Post } from '@/lib/types';
 
 export default function CommentDrawer({
   post,
-  userId,
   onClose,
   onCommentAdded,
 }: {
   post: Post;
-  userId: string;
   onClose: () => void;
   onCommentAdded: (postId: string) => void;
 }) {
@@ -25,7 +26,7 @@ export default function CommentDrawer({
     (async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/posts/${post.id}/comments?uid=${userId}`);
+        const res = await fetch(`/api/posts/${post.id}/comments`);
         const data = await res.json();
         if (!cancelled) setComments(data.comments || []);
       } finally {
@@ -33,7 +34,7 @@ export default function CommentDrawer({
       }
     })();
     return () => { cancelled = true; };
-  }, [post.id, userId]);
+  }, [post.id]);
 
   async function send() {
     const clean = text.trim();
@@ -43,7 +44,7 @@ export default function CommentDrawer({
       const res = await fetch(`/api/posts/${post.id}/comments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, content: clean }),
+        body: JSON.stringify({ content: clean }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -73,10 +74,18 @@ export default function CommentDrawer({
           )}
           {comments.map((c) => (
             <div key={c.id} className="flex gap-2.5">
-              <span className="w-7 h-7 rounded-full bg-violet/15 border border-violet/30 flex items-center justify-center text-[10px] shrink-0 mt-0.5">🎭</span>
-              <div className="bg-surface2 rounded-xl rounded-tl-sm px-3 py-2 text-sm text-cream max-w-[85%]">
-                <p className="whitespace-pre-wrap">{c.content}</p>
-                {c.is_mine && <span className="text-[10px] text-gold font-mono">sən</span>}
+              <Link href={`/profile/${c.author_id}`} className="shrink-0 mt-0.5">
+                <Avatar url={c.author_avatar_url} name={c.author_username} size={28} />
+              </Link>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1 mb-0.5">
+                  <span className="text-xs font-medium text-cream">{c.author_username}</span>
+                  {c.author_is_verified && <VerifiedBadge size={12} />}
+                  {c.is_mine && <span className="text-[10px] text-gold font-mono">· sən</span>}
+                </div>
+                <div className="bg-surface2 rounded-xl rounded-tl-sm px-3 py-2 text-sm text-cream max-w-full inline-block">
+                  <p className="whitespace-pre-wrap">{c.content}</p>
+                </div>
               </div>
             </div>
           ))}
@@ -87,7 +96,7 @@ export default function CommentDrawer({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') send(); }}
-            placeholder="Anonim şərh yaz..."
+            placeholder="Şərh yaz..."
             maxLength={300}
             className="flex-1 bg-surface2 border border-line rounded-xl px-3.5 py-2.5 text-sm text-cream placeholder-muted/60 focus:outline-none focus:ring-2 focus:ring-gold/40"
           />

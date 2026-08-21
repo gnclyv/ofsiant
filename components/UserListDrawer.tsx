@@ -3,19 +3,18 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import FollowButton from './FollowButton';
+import Avatar from './Avatar';
 import type { FollowStatus } from '@/lib/types';
 
-type ListUser = { id: string; name: string; follow_status?: FollowStatus };
+type ListUser = { id: string; username: string; avatar_url: string | null; is_verified: boolean; follow_status: FollowStatus };
 
 export default function UserListDrawer({
   title,
   url,
-  myId,
   onClose,
 }: {
   title: string;
   url: string;
-  myId: string;
   onClose: () => void;
 }) {
   const [users, setUsers] = useState<ListUser[]>([]);
@@ -51,14 +50,13 @@ export default function UserListDrawer({
           {users.map((u) => (
             <div key={u.id} className="flex items-center justify-between px-2 py-2.5 rounded-xl hover:bg-surface2/60 transition">
               <Link href={`/profile/${u.id}`} onClick={onClose} className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-full bg-violet/15 border border-violet/30 flex items-center justify-center text-xs shrink-0">
-                  {u.name.slice(0, 1).toUpperCase()}
+                <Avatar url={u.avatar_url} name={u.username} size={32} />
+                <span className="text-sm text-cream truncate flex items-center gap-1">
+                  {u.username}
+                  {u.is_verified && <span className="text-teal text-xs">✔️</span>}
                 </span>
-                <span className="text-sm text-cream truncate">{u.name}</span>
               </Link>
-              {u.follow_status && (
-                <FollowButton myId={myId} targetId={u.id} status={u.follow_status} size="sm" />
-              )}
+              <FollowButton targetId={u.id} status={u.follow_status} size="sm" />
             </div>
           ))}
         </div>

@@ -4,13 +4,11 @@ import { useState } from 'react';
 import type { FollowStatus } from '@/lib/types';
 
 export default function FollowButton({
-  myId,
   targetId,
   status,
   onChange,
   size = 'md',
 }: {
-  myId: string;
   targetId: string;
   status: FollowStatus;
   onChange?: (next: FollowStatus) => void;
@@ -26,22 +24,14 @@ export default function FollowButton({
     setBusy(true);
     try {
       if (local === 'none') {
-        const res = await fetch(`/api/users/${targetId}/follow`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: myId }),
-        });
+        const res = await fetch(`/api/users/${targetId}/follow`, { method: 'POST' });
         const data = await res.json();
         if (res.ok) {
           setLocal(data.follow_status);
           onChange?.(data.follow_status);
         }
       } else {
-        const res = await fetch(`/api/users/${targetId}/follow`, {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: myId }),
-        });
+        const res = await fetch(`/api/users/${targetId}/follow`, { method: 'DELETE' });
         if (res.ok) {
           setLocal('none');
           onChange?.('none');
@@ -72,7 +62,7 @@ export default function FollowButton({
     <button
       onClick={act}
       disabled={busy}
-      className={`rounded-lg ${pad} transition active:scale-[0.97] disabled:opacity-50 ${styles[local]}`}
+      className={`rounded-lg ${pad} transition active:scale-[0.97] disabled:opacity-50 shrink-0 ${styles[local]}`}
     >
       {busy ? '...' : labels[local]}
     </button>

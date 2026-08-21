@@ -1,46 +1,16 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { uploadToCloudinary } from '@/lib/cloudinary';
+import Avatar from './Avatar';
 import type { Post } from '@/lib/types';
-
-const CLOUD_NAME = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-const UPLOAD_PRESET = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-
-// Şəkil BİRBAŞA brauzerdən Cloudinary-ə yüklənir (unsigned preset ilə) —
-// Vercel funksiyası heç vaxt şəkil faylını görmür. Bu, həm sürətlidir, həm də
-// serverless funksiya müddətini/"token" istifadəsini minimuma endirir.
-async function uploadToCloudinary(file: File, onProgress: (pct: number) => void): Promise<string> {
-  if (!CLOUD_NAME || !UPLOAD_PRESET) {
-    throw new Error('Cloudinary konfiqurasiyası tapılmadı (.env dəyişənlərini yoxlayın).');
-  }
-  return new Promise((resolve, reject) => {
-    const form = new FormData();
-    form.append('file', file);
-    form.append('upload_preset', UPLOAD_PRESET);
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`);
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
-    };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        const data = JSON.parse(xhr.responseText);
-        resolve(data.secure_url as string);
-      } else {
-        reject(new Error('Şəkil yüklənmədi.'));
-      }
-    };
-    xhr.onerror = () => reject(new Error('Şəbəkə xətası.'));
-    xhr.send(form);
-  });
-}
+import type { SessionUser } from '@/lib/useSession';
 
 export default function Composer({
-  userId,
+  user,
   onPosted,
 }: {
-  userId: string;
+  user: SessionUser;
   onPosted: (post: Post) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -78,7 +48,7 @@ export default function Composer({
       const res = await fetch('/api/posts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, caption: caption.trim() || null, imageUrl }),
+        body: JSON.stringify({ caption: caption.trim() || null, imageUrl }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Xəta baş verdi.');
@@ -97,18 +67,23 @@ export default function Composer({
         onClick={() => setOpen(true)}
         className="w-full text-left bg-surface border border-line rounded-2xl px-4 py-3.5 text-muted text-sm hover:border-gold/40 transition flex items-center gap-3"
       >
-        <span className="w-8 h-8 rounded-full bg-surface2 border border-line flex items-center justify-center text-sm">✎</span>
-        Zalda nə baş verir? Anonim paylaş...
+        <Avatar url={user.avatar_url} name={user.username} size={32} />
+        Zalda nə baş verir, {user.username}?
       </button>
     );
   }
 
   return (
     <div className="bg-surface border border-gold/30 rounded-2xl p-4 animate-rise">
+      <div className="flex items-center gap-2 mb-2">
+        <Avatar url={user.avatar_url} name={user.username} size={28} />
+        <span className="text-sm text-cream font-medium">{user.username}</span>
+      </div>
+
       <textarea
         value={caption}
         onChange={(e) => setCaption(e.target.value)}
-        placeholder="Anonim yaz... (məs: bugünkü zarafat, bir hadisə, təşəkkür)"
+        placeholder="Nə yazmaq istərdin? (məs: bugünkü zarafat, bir hadisə, təşəkkür)"
         maxLength={500}
         rows={3}
         autoFocus
@@ -151,7 +126,6 @@ export default function Composer({
           >
             🖼️
           </button>
-          <span className="text-[11px] text-muted font-mono">anonim olaraq göndəriləcək</span>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={reset} className="px-3 py-2 rounded-lg text-xs text-muted hover:text-cream transition">

@@ -4,38 +4,38 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import FollowButton from '@/components/FollowButton';
-import { getStoredIdentity } from '@/lib/identity';
+import Avatar from '@/components/Avatar';
+import VerifiedBadge from '@/components/VerifiedBadge';
+import { useSession } from '@/lib/useSession';
 import type { UserSummary } from '@/lib/types';
 
 export default function PeoplePage() {
   const router = useRouter();
-  const [myId, setMyId] = useState<string | null>(null);
+  const { user: me, loading: sessionLoading } = useSession();
   const [query, setQuery] = useState('');
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const identity = getStoredIdentity();
-    if (!identity) { router.replace('/'); return; }
-    setMyId(identity.userId);
-  }, [router]);
+    if (!sessionLoading && !me) router.replace('/');
+  }, [sessionLoading, me, router]);
 
   useEffect(() => {
-    if (!myId) return;
+    if (!me) return;
     const t = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/users/search?uid=${myId}&q=${encodeURIComponent(query)}`);
+        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`);
         const data = await res.json();
         setUsers(data.users || []);
       } finally {
         setLoading(false);
       }
-    }, 250); // debounce — hər hərfdə sorğu getməsin
+    }, 250);
     return () => clearTimeout(t);
-  }, [myId, query]);
+  }, [me, query]);
 
-  if (!myId) return <div className="min-h-screen" />;
+  if (!me) return <div className="min-h-screen" />;
 
   return (
     <div className="max-w-md mx-auto px-4 py-6">
@@ -47,7 +47,7 @@ export default function PeoplePage() {
         type="text"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Adla axtar..."
+        placeholder="İstifadəçi adı ilə axtar..."
         className="w-full bg-surface border border-line rounded-xl px-4 py-3 text-cream placeholder-muted/60 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-gold/40"
       />
 
@@ -65,15 +65,14 @@ export default function PeoplePage() {
         {users.map((u) => (
           <div key={u.id} className="flex items-center justify-between bg-surface border border-line rounded-xl px-3.5 py-3">
             <Link href={`/profile/${u.id}`} className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-full bg-violet/15 border border-violet/30 flex items-center justify-center text-sm shrink-0">
-                {u.name.slice(0, 1).toUpperCase()}
-              </span>
+              <Avatar url={u.avatar_url} name={u.username} size={36} />
               <span className="text-sm text-cream truncate flex items-center gap-1">
-                {u.name}
+                {u.username}
+                {u.is_verified && <VerifiedBadge size={13} />}
                 {u.is_private && <span className="text-muted text-xs">🔒</span>}
               </span>
             </Link>
-            <FollowButton myId={myId} targetId={u.id} status={u.follow_status} size="sm" />
+            <FollowButton targetId={u.id} status={u.follow_status} size="sm" />
           </div>
         ))}
       </div>

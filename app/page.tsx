@@ -1,24 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import NameGate from '@/components/NameGate';
+import AuthGate from '@/components/AuthGate';
 import Feed from '@/components/Feed';
-import { getStoredIdentity } from '@/lib/identity';
+import { useSession } from '@/lib/useSession';
 
 export default function Home() {
-  const [identity, setIdentity] = useState<{ userId: string; name: string } | null | undefined>(undefined);
+  const { user, loading, refresh, logout } = useSession();
 
-  useEffect(() => {
-    setIdentity(getStoredIdentity());
-  }, []);
-
-  if (identity === undefined) {
-    return <div className="min-h-screen" />; // ilk render zamanı yalnış yanıp-sönməsin deyə boş saxlanılır
+  if (loading && user === undefined) {
+    return <div className="min-h-screen" />; // ilk yüklənmə zamanı yanıp-sönmə olmasın
   }
 
-  if (!identity) {
-    return <NameGate onDone={(name, userId) => setIdentity({ name, userId })} />;
+  if (!user) {
+    return <AuthGate onDone={refresh} />;
   }
 
-  return <Feed userId={identity.userId} name={identity.name} />;
+  return <Feed user={user} onLogout={logout} />;
 }

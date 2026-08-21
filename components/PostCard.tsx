@@ -1,7 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import ScrollReveal from './ScrollReveal';
+import Avatar from './Avatar';
+import VerifiedBadge from './VerifiedBadge';
+import FollowButton from './FollowButton';
 import type { Post } from '@/lib/types';
 
 function timeAgo(iso: string): string {
@@ -17,11 +21,9 @@ function timeAgo(iso: string): string {
 
 export default function PostCard({
   post,
-  userId,
   onOpenComments,
 }: {
   post: Post;
-  userId: string;
   onOpenComments: (post: Post) => void;
 }) {
   const [liked, setLiked] = useState(post.liked_by_me);
@@ -38,18 +40,13 @@ export default function PostCard({
     setPopping(true);
     setTimeout(() => setPopping(false), 350);
     try {
-      const res = await fetch(`/api/posts/${post.id}/like`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId }),
-      });
+      const res = await fetch(`/api/posts/${post.id}/like`, { method: 'POST' });
       const data = await res.json();
       if (res.ok) {
         setLiked(data.liked);
         setLikeCount(data.likeCount);
       }
     } catch {
-      // sənədsiz uğursuzluq halında UI-ı geri qaytar
       setLiked(!optimisticLiked);
       setLikeCount((c) => c + (optimisticLiked ? -1 : 1));
     } finally {
@@ -66,14 +63,21 @@ export default function PostCard({
         )}
 
         <div className="p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="w-6 h-6 rounded-full bg-violet/15 border border-violet/30 flex items-center justify-center text-[10px]">
-              🎭
-            </span>
-            <span className="text-[11px] font-mono text-muted uppercase tracking-wider">
-              Anonim {post.is_mine && <span className="text-gold">· sən</span>}
-            </span>
-            <span className="text-[11px] text-muted/70 ml-auto font-mono">{timeAgo(post.created_at)}</span>
+          <div className="flex items-center gap-2.5 mb-2.5">
+            <Link href={`/profile/${post.author_id}`} className="shrink-0">
+              <Avatar url={post.author_avatar_url} name={post.author_username} size={34} />
+            </Link>
+            <div className="min-w-0 flex-1">
+              <Link href={`/profile/${post.author_id}`} className="flex items-center gap-1 text-sm font-medium text-cream hover:text-gold transition truncate">
+                {post.author_username}
+                {post.author_is_verified && <VerifiedBadge />}
+                {post.is_mine && <span className="text-gold text-[11px] font-mono ml-1">· sən</span>}
+              </Link>
+              <span className="text-[11px] text-muted/70 font-mono">{timeAgo(post.created_at)}</span>
+            </div>
+            {!post.is_mine && (
+              <FollowButton targetId={post.author_id} status={post.author_follow_status} size="sm" />
+            )}
           </div>
 
           {post.caption && <p className="text-cream text-sm leading-relaxed whitespace-pre-wrap">{post.caption}</p>}

@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
+import { getSessionUser } from '@/lib/auth';
 
 export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+  const session = await getSessionUser(req);
+  if (!session) return NextResponse.json({ error: 'Giriş edilməyib.' }, { status: 401 });
+
   try {
-    const { userId } = await req.json();
-    if (!userId) {
-      return NextResponse.json({ error: 'Əvvəlcə adınızı daxil edin.' }, { status: 401 });
-    }
     const postId = params.id;
+    const userId = session.id;
 
     const removed = await sql`
       delete from likes where post_id = ${postId} and user_id = ${userId}

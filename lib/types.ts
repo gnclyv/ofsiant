@@ -1,3 +1,5 @@
+export type FollowStatus = 'none' | 'pending' | 'accepted' | 'self';
+
 export type Post = {
   id: string;
   caption: string | null;
@@ -7,6 +9,11 @@ export type Post = {
   comment_count: number;
   liked_by_me: boolean;
   is_mine: boolean;
+  author_id: string;
+  author_username: string;
+  author_avatar_url: string | null;
+  author_is_verified: boolean;
+  author_follow_status: FollowStatus;
 };
 
 export type Comment = {
@@ -14,21 +21,28 @@ export type Comment = {
   content: string;
   created_at: string;
   is_mine: boolean;
+  author_id: string;
+  author_username: string;
+  author_avatar_url: string | null;
+  author_is_verified: boolean;
 };
-
-export type FollowStatus = 'none' | 'pending' | 'accepted' | 'self';
 
 export type UserSummary = {
   id: string;
-  name: string;
+  username: string;
+  avatar_url: string | null;
+  is_verified: boolean;
   is_private: boolean;
   follow_status: FollowStatus;
 };
 
 export type Profile = {
   id: string;
-  name: string;
+  username: string;
+  avatar_url: string | null;
   is_private: boolean;
+  is_verified: boolean;
+  is_admin: boolean;
   is_me: boolean;
   follow_status: FollowStatus;
   follower_count: number;
@@ -38,6 +52,7 @@ export type Profile = {
 
 export type FollowRequest = {
   follower_id: string;
-  follower_name: string;
+  follower_username: string;
+  follower_avatar_url: string | null;
   created_at: string;
 };

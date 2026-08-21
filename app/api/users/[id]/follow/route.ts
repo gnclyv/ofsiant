@@ -1,15 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
+import { getSessionUser } from '@/lib/auth';
 
 export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
 // İzləmə göndər: hədəf gizlidirsə "pending" (sorğu), açıqdırsa birbaşa "accepted".
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+  const session = await getSessionUser(req);
+  if (!session) return NextResponse.json({ error: 'Giriş edilməyib.' }, { status: 401 });
+
   try {
-    const { userId } = await req.json();
     const targetId = params.id;
-    if (!userId) return NextResponse.json({ error: 'Əvvəlcə adınızı daxil edin.' }, { status: 401 });
+    const userId = session.id;
     if (userId === targetId) return NextResponse.json({ error: 'Özünü izləyə bilməzsən.' }, { status: 400 });
 
     const target = await sql`select is_private from users where id = ${targetId}`;
@@ -23,10 +26,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       on conflict (follower_id, followee_id) do nothing
     `;
 
-    const result = await sql`
-      select status from follows where follower_id = ${userId} and followee_id = ${targetId}
-    `;
-
+    const result = await sql`select status from follows where follower_id = ${userId} and followee_id = ${targetId}`;
     return NextResponse.json({ follow_status: result[0]?.status || status });
   } catch (err) {
     console.error(err);
@@ -36,13 +36,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
 // İzləməkdən çıx / gözləyən sorğunu geri çək.
 export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+  const session = await getSessionUser(req);
+  if (!session) return NextResponse.json({ error: 'Giriş edilməyib.' }, { status: 401 });
+
   try {
-    const { userId } = await req.json();
-    const targetId = params.id;
-    if (!userId) return NextResponse.json({ error: 'Əvvəlcə adınızı daxil edin.' }, { status: 401 });
-
-    await sql`delete from follows where follower_id = ${userId} and followee_id = ${targetId}`;
-
+    await sql`delete from follows where follower_id = ${session.id} and followee_id = ${params.id}`;
     return NextResponse.json({ follow_status: 'none' });
   } catch (err) {
     console.error(err);
